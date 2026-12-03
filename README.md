@@ -87,6 +87,7 @@ Kanban.md card -> task file -> agent run -> result in task file -> Review -> hum
 | Board, Markdown storage, themes, shortcuts | Working. Unit, component and browser tests pass. |
 | Wiki layer: schema, hooks, lint, demo vault | Working. Python tests pass. |
 | Obsidian and the board editing the same files | Checked by hand with the Kanban plugin. |
+| MCP server for the board | Python tests pass, including an MCP client over stdio. One card taken from "Next" to "Review" through Claude Code on the demo board. |
 | Agent runner (card from "Next" to "Review") | Worked end to end on one real card: result written into the task file, nothing else changed, human decides on "Done". One run only, tokens not measured, so no general claims. Details in [docs/PLAN.md](docs/PLAN.md). |
 
 The plan with success criteria is in [docs/PLAN.md](docs/PLAN.md).
@@ -94,7 +95,8 @@ The plan with success criteria is in [docs/PLAN.md](docs/PLAN.md).
 ## Tech stack
 
 Next.js (App Router), React, TypeScript, Tailwind CSS, dnd-kit, Vitest and Testing Library, Playwright, Node 22 or newer.
-Python 3 (standard library only) for the hooks and the lint tool. Markdown and Git for everything else.
+Python 3 (standard library only) for the hooks and the lint tool; the MCP server uses the official
+MCP Python SDK. Markdown and Git for everything else.
 
 ## Run
 
@@ -122,6 +124,43 @@ node scripts/init-vault.mjs vault-data
 More: [docs/VAULT-FORMAT.md](docs/VAULT-FORMAT.md) (file format), [docs/SECOND-BRAIN.md](docs/SECOND-BRAIN.md) (wiki layer),
 [docs/OBSIDIAN.md](docs/OBSIDIAN.md) (using the vault in Obsidian).
 
+## MCP server
+
+`board_mcp/` gives an agent a fixed set of tools over the board through the
+[Model Context Protocol](https://modelcontextprotocol.io), instead of free edits of the files:
+
+| Tool | What it does |
+|---|---|
+| `list_cards`, `read_card` | Show the columns and cards, read a task file |
+| `add_card` | New card in the first column |
+| `start_card` | From the second column ("Next") to "In progress" |
+| `finish_card` | Writes the result into the task file and moves the card to "Review" |
+| `ask_owner` | Writes a question into the task file, returns the card to "Next" with `#needs-answer` |
+
+No tool puts a card into "Done". This limits what an agent can do through the server only: an agent that also has file
+or shell tools can still edit the files, so for a strict run allow it the board tools and nothing that writes.
+
+Install once, in the repository folder (Windows; elsewhere the interpreter is `.venv/bin/python`):
+
+```
+python -m venv .venv
+.venv\Scripts\python -m pip install -r board_mcp/requirements.txt
+```
+
+For Claude Code, create `.mcp.json` in the folder you work in (git-ignored here) with your own paths:
+
+```json
+{
+  "mcpServers": {
+    "agent-board": {
+      "command": "<repository>/.venv/Scripts/python.exe",
+      "args": ["-m", "board_mcp.server"],
+      "env": { "PYTHONPATH": "<repository>", "VAULT_PATH": "<folder with Kanban.md>" }
+    }
+  }
+}
+```
+
 ## Keyboard
 
 The `T` key (or the button in the top right) switches between system, light and dark theme and remembers the choice.
@@ -142,7 +181,7 @@ The `T` key (or the button in the top right) switches between system, light and 
 npm run test        # in frontend/: unit and component tests (Vitest)
 npm run test:e2e    # in frontend/: browser tests (Playwright), on a copy of sample-vault
 npm run lint        # in frontend/
-python -m unittest discover -s tools/tests -t .    # hooks, lint tool, vault setup
+python -m unittest discover -s tools/tests -t .    # hooks, lint tool, vault setup, MCP server
 ```
 
 ## Origin
@@ -160,8 +199,9 @@ by Anthropic.
 frontend/       Next.js board and the vault API
 sample-vault/   example vault with invented data (schema, hooks, lint tool, routine prompts, demo wiki)
 docs/           plan, file format, second-brain layer, Obsidian
+board_mcp/      MCP server: the board as a set of tools for an agent
 scripts/        init-vault.mjs
-tools/tests/    Python tests for the hooks, the lint tool and the vault setup
+tools/tests/    Python tests for the hooks, the lint tool, the vault setup and the MCP server
 .githooks/      pre-commit scan for secrets and personal data
 start.cmd       one-click start on Windows
 ```

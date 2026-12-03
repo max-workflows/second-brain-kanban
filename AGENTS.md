@@ -13,6 +13,7 @@ with Markdown storage. It is a portfolio project: keep the repository clean, hon
 
 ```
 frontend/        Next.js app (the board)
+board_mcp/       MCP server for the board (Python)
 sample-vault/    example vault with fake data, safe to publish
 vault-data/      the owner's real vault: PRIVATE, git-ignored, never committed
 docs/PLAN.md     phased plan with success criteria (source of truth for progress)

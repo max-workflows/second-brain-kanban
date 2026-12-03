@@ -3,6 +3,7 @@
 .env.*
 !.env.example
 .mcp.json
+.venv/
 .claude/settings.local.json
 *.pem
 *.key

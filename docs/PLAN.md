@@ -76,3 +76,22 @@ Done: review of tracked files and history for personal data, MIT license, README
 without real data. Not done: GitHub account hardening, private repository, first push, CI, public switch.
 Success criteria:
 - Scanner clean, history contains no personal data, README is accurate about what works.
+
+## Phase 7. MCP server for the board: done
+A small server in Python (`board_mcp/`) that gives an agent a fixed set of tools over the board instead of free file edits:
+list cards, read a card, add a card to the first column, start a card from the second column, finish it into review with a
+result, or hand it back with a question. No tool can put a card into the last column: only the owner does that.
+The board logic uses the standard library only; the official MCP Python SDK is needed just for the server.
+Success criteria:
+- Unit tests cover every tool on a temporary copy of `sample-vault/`: the rest of `Kanban.md` stays byte for byte the same,
+  writes are atomic, and ids that point outside `Tasks/` are refused.
+- A test shows that no tool can move a card into the last column.
+- An MCP client lists the tools and calls them over stdio against a demo copy of `sample-vault/`.
+- Claude Code connects to the server and takes one demo card from the second column to review.
+- The README says how to run it and claims only what was verified.
+
+Verified on 2026-12-03: 55 Python tests pass locally (the client test needs the library and is skipped without it).
+In a Claude Code session the owner had the agent use only the board tools on the demo copy: it took the first card from
+"Next", wrote the result and moved it to review; a second `finish_card` on that card was refused, and there is no tool
+for the last column. Only that card's line moved in `Kanban.md`. One run; the CI step that installs the library has not
+run on GitHub yet.
