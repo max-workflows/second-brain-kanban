@@ -209,6 +209,8 @@ test.describe("keyboard", () => {
     const announced = (text: string) => expect(page.getByText(text)).toBeAttached();
     await page.keyboard.press("Space");
     await announced("was moved over");
+    // An arrow pressed right after the first announcement is sometimes ignored: dnd-kit is not ready for it yet.
+    await page.waitForTimeout(250);
     await page.keyboard.press("ArrowRight");
     await announced("was moved over droppable area T003-design-the-card-layout");
     await page.keyboard.press("Space");
