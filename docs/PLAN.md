@@ -93,5 +93,5 @@ Success criteria:
 Verified on 2026-12-03: 55 Python tests pass locally (the client test needs the library and is skipped without it).
 In a Claude Code session the owner had the agent use only the board tools on the demo copy: it took the first card from
 "Next", wrote the result and moved it to review; a second `finish_card` on that card was refused, and there is no tool
-for the last column. Only that card's line moved in `Kanban.md`. One run; the CI step that installs the library has not
-run on GitHub yet.
+for the last column. Only that card's line moved in `Kanban.md`. One run. CI on GitHub (Linux, Python 3.12) installs
+the library and passes, including the client test.
